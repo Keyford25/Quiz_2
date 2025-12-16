@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Python Functions Quiz System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Import Google Font for consistent look */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+        
+        /* Base styles and padding fix for the fixed footer */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            /* ADD PADDING TO BOTTOM TO CLEAR FIXED FOOTER (approx 60px) */
+            padding-bottom: 60px; 
+        }
+        .container-box {
+            max-width: 800px;
+        }
+
+        /* Option button styling */
+        .option-btn {
+            transition: all 0.15s ease-in-out;
+            cursor: pointer;
+        }
+        .option-btn:hover {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+            transform: translateY(-2px);
+        }
+        .selected {
+            border-color: #4f46e5;
+            background-color: #eef2ff;
+        }
+        
+        /* --- CSS FOR TOP ROTATING EFFECT (Minor layout adjustments) --- */
+        @keyframes rotateTitle {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .rotating-text {
+            display: inline-block;
+            animation: rotateTitle 40s linear infinite; 
+            font-size: 1.5rem; 
+            font-weight: 800; 
+            color: #4f46e5; 
+            padding: 8px 0;
+        }
+        
+        /* Ensure the parent div for rotating text is centered and has room */
+        #rotatingTitle {
+            text-align: center; 
+            margin-bottom: 0.5rem;
+        }
+
+        /* --- CSS FOR CONTINUOUS SCROLLING FOOTER (MARQUEE) --- */
+        @keyframes scrollLeft {
+            /* Start position: 100% of the viewport width to the right */
+            0% { transform: translateX(100%); } 
+            
+            /* End position: 100% of the content width off the left edge */
+            100% { transform: translateX(-100%); } 
+        }
+
+        .scrolling-footer {
+            white-space: nowrap; /* Forces content onto a single line */
+            overflow: hidden; 
+            box-sizing: content-box;
+            
+            /* Decreased duration from 25s to 15s for faster movement */
+            animation: scrollLeft 15s linear infinite; 
+            
+            /* Ensures the text starts fully off-screen to the right of the viewable area */
+            padding-left: 100%; 
+            
+            display: inline-block;
+        }
+        
+        /* Footer container styling - Fixed position at the bottom */
+        .footer-container {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background-color: #1e293b; /* Dark background */
+            color: #f1f5f9; /* Light text */
+            padding: 8px 0;
+            z-index: 1000; /* Ensure it stays on top of other content */
+            overflow: hidden; /* Crucial to hide the non-scrolling parts */
+            border-top: 3px solid #4f46e5;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 flex justify-center min-h-screen">
+
+    <div class="container-box w-full">
+        <header class="text-center mb-8">
+            <h1 id="quizTitle" class="text-4xl font-extrabold text-indigo-700 mb-2">Python Functions Quiz</h1>
+            
+            <div id="rotatingTitle" class="mb-4">
+                <span class="rotating-text">Prepared By Mr. Katongo</span>
+            </div>
+            
+            <p class="text-gray-600 font-medium">Test your knowledge!</p>
+        </header>
+
+        <div id="userInput" class="bg-white p-6 md:p-10 rounded-xl shadow-2xl border border-gray-200 mb-6">
+            <h2 class="text-2xl font-bold text-indigo-700 mb-4">Learner Details</h2>
+            <div class="space-y-4">
+                <div>
+                    <label for="learnerName" class="block text-sm font-medium text-gray-700">Learner Name</label>
+                    <input type="text" id="learnerName" placeholder="Enter your full name" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                <div>
+                    <label for="learnerId" class="block text-sm font-medium text-gray-700">Learner ID</label>
+                    <input type="text" id="learnerId" placeholder="Enter your ID or Student Number" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+            </div>
+            <button id="startQuizButton" class="w-full mt-6 bg-green-500 text-white font-semibold py-3 rounded-xl shadow-lg hover:bg-green-600 transition duration-150" disabled>
+                Start Quiz
+            </button>
+        </div>
+        
+        <div id="timerDisplay" class="text-right text-xl font-bold text-gray-700 mb-4 hidden">
+            Time Elapsed: <span id="timeElapsed" class="text-indigo-600">00:00</span>
+        </div>
+        
+        <div id="quizContainer" class="bg-white p-6 md:p-10 rounded-xl shadow-2xl border border-gray-200 hidden">
+            
+            <div id="questionView">
+                <p id="progress" class="text-sm font-semibold text-indigo-500 mb-3"></p>
+                <div class="mb-6 p-4 bg-gray-50 border-l-4 border-indigo-400 rounded-lg shadow-sm">
+                    <h2 id="questionText" class="text-xl font-bold text-gray-800 whitespace-pre-wrap"></h2>
+                </div>
+                
+                <div id="optionsContainer" class="space-y-4 mb-8">
+                </div>
+
+                <div class="flex justify-between items-center">
+                    <p id="hintText" class="text-sm text-gray-500 italic"></p>
+                    <button id="nextButton" class="bg-indigo-600 text-white font-semibold py-3 px-8 rounded-full shadow-lg hover:bg-indigo-700 disabled:opacity-50 transition duration-150" disabled>
+                        Next Question
+                    </button>
+                </div>
+            </div>
+
+            <div id="resultsView" class="hidden">
+                <h2 class="text-3xl font-bold text-center text-green-700 mb-4">Quiz Complete!</h2>
+                <div class="text-center mb-8 p-4 bg-green-50 rounded-lg border border-green-300">
+                    <p class="text-xl text-gray-800">Your Score: <span id="finalScore" class="text-4xl font-extrabold text-green-600"></span> / <span id="totalQuestions"></span></p>
+                </div>
+
+                <h3 class="text-2xl font-semibold text-gray-700 mb-4 border-b pb-2">Review</h3>
+                <div id="reviewContainer" class="space-y-6">
+                </div>
+
+                <button id="restartButton" class="w-full mt-10 bg-indigo-500 text-white font-semibold py-3 rounded-xl shadow-lg hover:bg-indigo-600 transition duration-150">
+                    Restart Quiz
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="footerMarquee" class="footer-container text-center text-lg font-bold">
+        <span class="scrolling-footer">
+            Prepared By Mr. Katongo 🚀
+        </span>
+    </div>
+    
+    <script>
+        // --- QUIZ DATA DEFINED AS A NATIVE JAVASCRIPT ARRAY OF OBJECTS ---
+        const QUIZ_QUESTIONS = [
+            {
+                question: "Which keyword is used to define a function in Python?",
+                hint: "It's a short abbreviation of the word 'define'.",
+                answerOptions: [
+                    { text: "function", rationale: "This is used in languages like JavaScript, but not Python.", isCorrect: false },
+                    { text: "def", rationale: "The `def` keyword is mandatory to declare a function in Python.", isCorrect: true },
+                    { text: "func", rationale: "This is not a valid keyword for defining a function.", isCorrect: false },
+                    { text: "define", rationale: "This is too long; Python uses a shorter keyword.", isCorrect: false }
+                ]
+            },
+            {
+                question: "What is the primary purpose of the `return` keyword in a Python function?",
+                hint: "It determines the output and terminates the function's execution.",
+                answerOptions: [
+                    { text: "To print a value to the console.", rationale: "The `print()` function is used for this, not `return`.", isCorrect: false },
+                    { text: "To exit the function and send a value back to the caller.", rationale: "The `return` statement immediately stops the function and passes the specified value back.", isCorrect: true },
+                    { text: "To declare a new variable inside the function.", rationale: "Variables are declared by assignment (e.g., `x = 5`).", isCorrect: false },
+                    { text: "To raise a custom error or exception.", rationale: "The `raise` keyword is used for exceptions.", isCorrect: false }
+                ]
+            },
+            {
+                question: "What is the output of the following code?\n\n```python\ndef greet(name):\n    print('Hello, ' + name)\n\ngreet('Alice')",
+                hint: "The function prints directly, but does not return a value.",
+                answerOptions: [
+                    { text: "Hello, Alice", rationale: "The function is called with 'Alice' and the print statement executes.", isCorrect: true },
+                    { text: "None", rationale: "The function *returns* None, but the `print()` *output* is 'Hello, Alice'.", isCorrect: false },
+                    { text: "Error", rationale: "The code is syntactically correct and will execute successfully.", isCorrect: false },
+                    { text: "'Hello, Alice'", rationale: "The output is not a string literal with quotes, but the printed text.", isCorrect: false }
+                ]
+            },
+            {
+                question: "If a function does not explicitly use the `return` keyword, what value does it implicitly return?",
+                hint: "It's a special constant that signifies the absence of a value.",
+                answerOptions: [
+                    { text: "0", rationale: "Functions return `0` only if explicitly programmed to do so.", isCorrect: false },
+                    { text: "An empty string `\"\"`", rationale: "Only if the function is defined to return a string.", isCorrect: false },
+                    { text: "None", rationale: "In Python, all functions without an explicit return statement implicitly return the special value `None`.", isCorrect: true },
+                    { text: "An error is raised", rationale: "This is a normal and valid behavior in Python.", isCorrect: false }
+                ]
+            },
+            {
+                question: "What type of argument is `name='Guest'` in the function definition `def welcome(name='Guest'):`?",
+                hint: "The argument has a specified fallback value.",
+                answerOptions: [
+                    { text: "Positional argument", rationale: "It can be positional, but its key feature is the default value.", isCorrect: false },
+                    { text: "Required argument", rationale: "The default value makes it optional, not required.", isCorrect: false },
+                    { text: "Keyword argument", rationale: "Keyword arguments are passed using `key=value`, but this defines a *default*.", isCorrect: false },
+                    { text: "Default argument", rationale: "It specifies a default value that is used if the argument is omitted during the function call.", isCorrect: true }
+                ]
+            },
+            {
+                question: "How can you define a small, anonymous (unnamed) function in Python?",
+                hint: "This keyword is commonly used for simple operations like sorting keys.",
+                answerOptions: [
+                    { text: "def anonymous:", rationale: "`def` is for named functions.", isCorrect: false },
+                    { text: "func anonymous:", rationale: "This syntax is not valid in Python.", isCorrect: false },
+                    { text: "lambda", rationale: "The `lambda` keyword is used to create small, one-expression, anonymous functions.", isCorrect: true },
+                    { text: "anon()", rationale: "This looks like a function call.", isCorrect: false }
+                ]
+            },
+            {
+                question: "In Python, which scope refers to a variable defined inside a function?",
+                hint: "It's the opposite of a 'global' scope.",
+                answerOptions: [
+                    { text: "Enclosing scope", rationale: "This applies to nested functions.", isCorrect: false },
+                    { text: "Global scope", rationale: "Global variables are defined outside any function.", isCorrect: false },
+                    { text: "Built-in scope", rationale: "This includes names like `print` and `len`.", isCorrect: false },
+                    { text: "Local scope", rationale: "Variables defined within a function are local to that function and cannot be accessed from outside.", isCorrect: true }
+                ]
+            },
+            {
+                question: "What does the `*args` syntax in a function definition (e.g., `def func(*args):`) allow?",
+                hint: "The asterisk signifies packing multiple non-keyword arguments.",
+                answerOptions: [
+                    { text: "Passing a required list as a single argument.", rationale: "It receives multiple arguments, not a single list.", isCorrect: false },
+                    { text: "Passing an arbitrary number of positional arguments.", rationale: "The `*args` collects any number of extra positional arguments into a tuple.", isCorrect: true },
+                    { text: "Passing an arbitrary number of keyword arguments.", rationale: "That would be `**kwargs` (double asterisk).", isCorrect: false },
+                    { text: "Defining a function that returns a tuple.", rationale: "The return type is independent of `*args`.", isCorrect: false }
+                ]
+            },
+            {
+                question: "Which of the following is the correct way to call a function named `calculate_area` that requires two positional arguments, `length` and `width`?",
+                hint: "Arguments can be passed by position or by keyword.",
+                answerOptions: [
+                    { text: "calculate_area(length=5, width=10)", rationale: "This is a valid keyword argument call.", isCorrect: true },
+                    { text: "calculate_area[5, 10]", rationale: "Square brackets are used for lists/indexing, not function calls.", isCorrect: false },
+                    { text: "call calculate_area(5, 10)", rationale: "`call` is not a Python keyword for function execution.", isCorrect: false },
+                    { text: "calculate_area 5 10", rationale: "Parentheses and commas are required to pass arguments.", isCorrect: false }
+                ]
+            },
+            {
+                question: "What is the name given to a function defined inside another function in Python?",
+                hint: "The inner function is 'enclosed' within the outer function.",
+                answerOptions: [
+                    { text: "Global function", rationale: "This is the opposite of a nested function.", isCorrect: false },
+                    { text: "Module function", rationale: "A function defined in the top level of a module/file.", isCorrect: false },
+                    { text: "Nested or Inner function", rationale: "This is the correct terminology for a function defined within the scope of another function.", isCorrect: true },
+                    { text: "Lambda function", rationale: "Lambda is anonymous, but not all nested functions are lambdas.", isCorrect: false }
+                ]
+            },
+            {
+                question: "What is recursion in the context of Python functions?",
+                hint: "It's a function characteristic related to self-reference.",
+                answerOptions: [
+                    { text: "A function that can be called multiple times.", rationale: "All functions can be called multiple times.", isCorrect: false },
+                    { text: "A function that has arguments with default values.", rationale: "This describes default arguments.", isCorrect: false },
+                    { text: "A function that calls itself to solve a problem.", rationale: "Recursion is the process where a function calls itself, typically with a simpler input, until a base case is met.", isCorrect: true },
+                    { text: "A function that takes another function as an argument.", rationale: "This describes a higher-order function.", isCorrect: false }
+                ]
+            },
+            {
+                question: "When a mutable object (like a list) is passed to a function and modified inside the function, what happens to the original object outside?",
+                hint: "Python passes arguments by object reference (or 'call by sharing').",
+                answerOptions: [
+                    { text: "The original object remains unchanged.", rationale: "This would be true for immutable objects like integers, but not mutable objects.", isCorrect: false },
+                    { text: "A copy of the object is created, so the original is unchanged.", rationale: "Python does not automatically make deep copies when passing arguments.", isCorrect: false },
+                    { text: "The original object outside the function is also modified.", rationale: "Since the function is working with a reference to the same object, any in-place changes are reflected globally.", isCorrect: true },
+                    { text: "A `TypeError` is raised because functions cannot modify lists.", isCorrect: false }
+                ]
+            },
+            {
+                question: "What is the purpose of the `pass` statement in a function definition?",
+                hint: "It acts as a placeholder when you haven't written the code body yet.",
+                answerOptions: [
+                    { text: "To define an argument that is passed by reference.", rationale: "It has no effect on argument passing.", isCorrect: false },
+                    { text: "To raise a generic exception.", rationale: "`raise` is used for exceptions.", isCorrect: false },
+                    { text: "To indicate that the function body is intentionally empty (a placeholder).", rationale: "Python requires an indented block, so `pass` is used to satisfy syntax requirements without performing any action.", isCorrect: true },
+                    { text: "To return a value of `None`.", rationale: "An empty function body implicitly returns `None`, but `pass` just avoids a syntax error.", isCorrect: false }
+                ]
+            },
+            {
+                question: "What does the syntax `**kwargs` in a function definition (e.g., `def info(**kwargs):`) represent?",
+                hint: "The double asterisk signifies packing multiple keyword arguments.",
+                answerOptions: [
+                    { text: "A required argument that must be a dictionary.", rationale: "It receives arguments that *become* a dictionary.", isCorrect: false },
+                    { text: "An arbitrary number of positional arguments.", rationale: "That would be `*args`.", isCorrect: false },
+                    { text: "An arbitrary number of keyword arguments, collected into a dictionary.", rationale: "It collects arguments passed in the format `key=value` into a dictionary named `kwargs`.", isCorrect: true },
+                    { text: "A function that can only accept string inputs.", isCorrect: false }
+                ]
+            },
+            {
+                question: "If you want to modify a **global** variable inside a function, which keyword must you use?",
+                hint: "The keyword explicitly tells the interpreter to use the variable from the outermost scope.",
+                answerOptions: [
+                    { text: "local", rationale: "This keyword is not used for scope modification in this manner.", isCorrect: false },
+                    { text: "outer", rationale: "This is not a Python keyword.", isCorrect: false },
+                    { text: "global", rationale: "The `global` keyword is necessary to assign a value to a global variable from inside a function.", isCorrect: true },
+                    { text: "nonlocal", rationale: "This is used for variables in an *enclosing* (non-global) scope.", isCorrect: false }
+                ]
+            },
+            {
+                question: "What is a docstring in a Python function?",
+                hint: "It's a multi-line string used for documenting the function.",
+                answerOptions: [
+                    { text: "A single-line comment placed before the `def` keyword.", rationale: "It must be a multi-line string placed immediately after the function header.", isCorrect: false },
+                    { text: "The name given to the function's arguments.", rationale: "Arguments are also called parameters.", isCorrect: false },
+                    { text: "A string literal used to document the purpose, arguments, and return value of the function.", rationale: "Docstrings are essential for documentation and are accessible via `function.__doc__`.", isCorrect: true },
+                    { text: "The default value assigned to a parameter.", rationale: "This is the default argument value.", isCorrect: false }
+                ]
+            },
+            {
+                question: "What is the error type that occurs if you call a function with a positional argument after a keyword argument?",
+                hint: "Python requires positional arguments to come first in a function call.",
+                answerOptions: [
+                    { text: "ValueError", rationale: "This occurs due to an incorrect value, not an incorrect calling order.", isCorrect: false },
+                    { text: "AttributeError", rationale: "This occurs when accessing an unknown attribute.", isCorrect: false },
+                    { text: "SyntaxError", rationale: "In modern Python, this specific ordering violation is treated as a `TypeError` indicating the position is wrong.", isCorrect: true },
+                    { text: "IndexError", rationale: "This relates to invalid index access in sequences.", isCorrect: false }
+                ]
+            },
+            {
+                question: "What is a 'pure function' in the context of functional programming in Python?",
+                hint: "It has two key characteristics: consistent results and no external changes.",
+                answerOptions: [
+                    { text: "A function that contains no arguments.", rationale: "Pure functions can and usually do have arguments.", isCorrect: false },
+                    { text: "A function that only uses built-in Python keywords.", rationale: "The use of external keywords is fine.", isCorrect: false },
+                    { text: "A function that returns the same output for the same input and has no side effects (doesn't modify global state).", isCorrect: true },
+                    { text: "A function that is only called once in a program's execution.", isCorrect: false }
+                ]
+            },
+            {
+                question: "What is the output of the following lambda function call?\n\n```python\nx = lambda a, b: a * b\nprint(x(5, 6))\n```",
+                hint: "The lambda function performs a simple multiplication.",
+                answerOptions: [
+                    { text: "lambda a, b: a * b", rationale: "This is the function definition itself, not the result of the call.", isCorrect: false },
+                    { text: "11", rationale: "This would be the result of addition (`a + b`).", isCorrect: false },
+                    { text: "30", rationale: "The function multiplies 5 by 6, resulting in 30.", isCorrect: true },
+                    { text: "Error", rationale: "Lambda functions are valid and used correctly here.", isCorrect: false }
+                ]
+            },
+            {
+                question: "What is the maximum number of values a Python function can explicitly return?",
+                hint: "Python treats multiple returned values as a single collection type.",
+                answerOptions: [
+                    { text: "One value only.", rationale: "Functions can return multiple values packed into a tuple.", isCorrect: false },
+                    { text: "Two values only.", rationale: "There is no fixed upper limit.", isCorrect: false },
+                    { text: "An arbitrary number of values, which are packed into a tuple.", rationale: "When you return `val1, val2`, Python automatically packs them into a single tuple and returns that tuple.", isCorrect: true },
+                    { text: "Zero values if no `return` statement is used.", rationale: "The question asks for the maximum number of *explicit* returns.", isCorrect: false }
+                ]
+            }
+        ];
+        
+        // --- QUIZ LOGIC VARIABLES (unchanged) ---
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let userResponses = [];
+        let selectedOptionIndex = null;
+        let questions = []; 
+        
+        // Timer variables
+        let startTime = null;
+        let elapsedTime = 0; // Stores time in seconds
+        let timerInterval = null;
+
+
+        // --- DOM Element References (kept the same) ---
+        const userInputEl = document.getElementById('userInput');
+        const learnerNameEl = document.getElementById('learnerName');
+        const learnerIdEl = document.getElementById('learnerId');
+        const startQuizButton = document.getElementById('startQuizButton');
+
+        const timerDisplayEl = document.getElementById('timerDisplay');
+        const timeElapsedEl = document.getElementById('timeElapsed');
+
+        const quizContainerEl = document.getElementById('quizContainer');
+        const questionViewEl = document.getElementById('questionView');
+        const resultsViewEl = document.getElementById('resultsView');
+        const progressEl = document.getElementById('progress');
+        const questionTextEl = document.getElementById('questionText');
+        const optionsContainerEl = document.getElementById('optionsContainer');
+        const hintTextEl = document.getElementById('hintText');
+        const nextButton = document.getElementById('nextButton');
+        const finalScoreEl = document.getElementById('finalScore');
+        const totalQuestionsEl = document.getElementById('totalQuestions');
+        const reviewContainerEl = document.getElementById('reviewContainer');
+        const restartButton = document.getElementById('restartButton');
+
+        // Shuffles an array (Fisher-Yates algorithm)
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+        
+        // --- TIMER FUNCTIONS (unchanged) ---
+        function formatTime(seconds) {
+            const minutes = Math.floor(seconds / 60);
+            const remainingSeconds = seconds % 60;
+            const paddedMinutes = String(minutes).padStart(2, '0');
+            const paddedSeconds = String(remainingSeconds).padStart(2, '0');
+            return `${paddedMinutes}:${paddedSeconds}`;
+        }
+
+        function startTimer() {
+            startTime = Date.now();
+            timerInterval = setInterval(() => {
+                elapsedTime = Math.floor((Date.now() - startTime) / 1000);
+                timeElapsedEl.textContent = formatTime(elapsedTime);
+            }, 1000);
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+        }
+
+        function initQuiz() {
+            // Reset core variables
+            currentQuestionIndex = 0;
+            score = 0;
+            userResponses = [];
+            elapsedTime = 0;
+            timeElapsedEl.textContent = formatTime(0);
+            
+            // Hide quiz and results, show input
+            quizContainerEl.classList.add('hidden');
+            resultsViewEl.classList.add('hidden');
+            timerDisplayEl.classList.add('hidden');
+            userInputEl.classList.remove('hidden');
+
+            // Shuffle questions and answers for a fresh start
+            questions = JSON.parse(JSON.stringify(QUIZ_QUESTIONS));
+            shuffleArray(questions);
+            questions.forEach(q => shuffleArray(q.answerOptions));
+
+            // Set Total Questions
+            totalQuestionsEl.textContent = questions.length;
+            
+            // Re-enable input for restart
+            learnerNameEl.disabled = false;
+            learnerIdEl.disabled = false;
+            startQuizButton.textContent = 'Start Quiz';
+            
+            // Check initial state to set button status
+            toggleStartButton(); 
+        }
+
+        function startQuiz() {
+            const name = learnerNameEl.value.trim();
+            const id = learnerIdEl.value.trim();
+            
+            if (!name || !id) {
+                alert("Please enter both your Name and ID to start the quiz.");
+                return;
+            }
+
+            // Lock input fields
+            learnerNameEl.disabled = true;
+            learnerIdEl.disabled = true;
+            
+            // Update visibility
+            userInputEl.classList.add('hidden');
+            quizContainerEl.classList.remove('hidden');
+            questionViewEl.classList.remove('hidden');
+            timerDisplayEl.classList.remove('hidden');
+
+            // Start the timer
+            startTimer();
+
+            displayQuestion(currentQuestionIndex);
+        }
+
+        function displayQuestion(index) {
+            const question = questions[index];
+            selectedOptionIndex = null;
+            nextButton.disabled = true;
+
+            // Update progress and hint
+            progressEl.textContent = `Question ${index + 1} of ${questions.length}`;
+            hintTextEl.textContent = `Hint: ${question.hint}`;
+            questionTextEl.textContent = question.question;
+
+            // Render options
+            optionsContainerEl.innerHTML = '';
+            
+            question.answerOptions.forEach((option, i) => {
+                const optionEl = document.createElement('div');
+                optionEl.className = 'option-btn p-4 bg-white border-2 border-gray-200 rounded-lg shadow-md hover:shadow-lg transition duration-150';
+                optionEl.textContent = option.text;
+                
+                // Add click listener
+                optionEl.addEventListener('click', () => selectAnswer(i, optionEl));
+                optionsContainerEl.appendChild(optionEl);
+            });
+        }
+
+        function selectAnswer(index, element) {
+            // Deselect previous selection
+            Array.from(optionsContainerEl.children).forEach(el => {
+                el.classList.remove('selected', 'border-indigo-600', 'bg-indigo-50');
+                el.classList.add('border-gray-200', 'bg-white');
+            });
+
+            // Select current one
+            element.classList.add('selected', 'border-indigo-600', 'bg-indigo-50');
+            selectedOptionIndex = index;
+            nextButton.disabled = false;
+        }
+
+        function handleNext() {
+            if (selectedOptionIndex === null) return;
+
+            const question = questions[currentQuestionIndex];
+            const chosenOption = question.answerOptions[selectedOptionIndex];
+
+            // Record response
+            userResponses.push({
+                question: question.question,
+                chosen: chosenOption.text,
+                isCorrect: chosenOption.isCorrect,
+                correctOption: question.answerOptions.find(opt => opt.isCorrect),
+                rationale: chosenOption.rationale
+            });
+
+            // Update score
+            if (chosenOption.isCorrect) {
+                score++;
+            }
+
+            // Move to next question or show results
+            currentQuestionIndex++;
+            if (currentQuestionIndex < questions.length) {
+                displayQuestion(currentQuestionIndex);
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            stopTimer(); // Stop the timer when the quiz ends
+
+            questionViewEl.classList.add('hidden');
+            resultsViewEl.classList.remove('hidden');
+            timerDisplayEl.classList.add('hidden'); // Hide the timer display
+
+            finalScoreEl.textContent = score;
+
+            // Call the function to store results and update final score display
+            saveResultsToDatabase();
+
+            // Populate Review Section
+            reviewContainerEl.innerHTML = '';
+            userResponses.forEach((response, index) => {
+                const isCorrect = response.isCorrect;
+                const icon = isCorrect ? '✅' : '❌';
+                // Use the correct rationale based on the outcome
+                const rationale = response.isCorrect ? response.rationale : response.correctOption.rationale;
+                const userChoiceText = isCorrect ? '' : `<p class="text-sm font-semibold mt-1">Your Answer: <span class="text-red-700">${response.chosen}</span></p>`;
+                
+                const reviewItem = document.createElement('div');
+                reviewItem.className = `p-4 rounded-xl border-l-8 ${isCorrect ? 'border-green-600' : 'border-red-600'} bg-white shadow-md`;
+                
+                reviewItem.innerHTML = `
+                    <p class="text-lg font-bold text-gray-800 mb-1">${icon} Question ${index + 1}:</p>
+                    <p class="text-md text-gray-700 mb-2 whitespace-pre-wrap">${response.question}</p>
+                    
+                    ${userChoiceText}
+
+                    <p class="text-sm font-semibold mt-2">Correct Option: <span class="text-green-700">${response.correctOption.text}</span></p>
+
+                    <div class="mt-2 p-3 text-sm rounded ${isCorrect ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                        <p class="font-bold">Rationale:</p>
+                        <p>${rationale}</p>
+                    </div>
+                `;
+                reviewContainerEl.appendChild(reviewItem);
+            });
+        }
+        
+        // --- FUNCTION TO SEND DATA TO PHP BACKEND (Mocked for standalone HTML) ---
+        function saveResultsToDatabase() {
+            const quizResultsData = {
+                learner_name: learnerNameEl.value.trim(),
+                learner_id: learnerIdEl.value.trim(),
+                score: score,
+                total_questions: questions.length,
+                time_taken_seconds: elapsedTime,
+                timestamp: new Date().toISOString()
+            };
+
+            // Display time taken in the results view
+            const resultBox = document.querySelector('#resultsView > div');
+            
+            let timeTakenP = document.getElementById('timeTakenDisplay');
+            if (!timeTakenP) {
+                timeTakenP = document.createElement('p');
+                timeTakenP.id = 'timeTakenDisplay';
+                timeTakenP.className = 'text-xl text-gray-700 mt-4';
+                resultBox.appendChild(timeTakenP);
+            }
+            timeTakenP.innerHTML = `Time Taken: <span class="text-3xl font-extrabold text-indigo-600">${formatTime(elapsedTime)}</span>`;
+            
+            // --- MOCK FETCH CALL (Since this is a standalone HTML, the fetch will fail unless you have a server) ---
+            console.log("Attempting to save score to save_score.php with data:", quizResultsData);
+            
+            // Display mock success message for the user:
+            let existingStatus = document.getElementById('saveStatus');
+            if (existingStatus) existingStatus.remove();
+            
+            const saveStatus = document.createElement('p');
+            saveStatus.id = 'saveStatus';
+            saveStatus.className = 'text-orange-600 text-center mt-4 font-semibold';
+            saveStatus.textContent = 'Score recorded locally (Server save skipped in this demo).';
+            resultBox.appendChild(saveStatus);
+        }
+        
+        // Function to toggle the start button based on input
+        const toggleStartButton = () => {
+            const name = learnerNameEl.value.trim();
+            const id = learnerIdEl.value.trim();
+            startQuizButton.disabled = !(name && id);
+        };
+
+        // Event Listeners
+        nextButton.addEventListener('click', handleNext);
+        restartButton.addEventListener('click', initQuiz);
+        startQuizButton.addEventListener('click', startQuiz);
+        learnerNameEl.addEventListener('input', toggleStartButton);
+        learnerIdEl.addEventListener('input', toggleStartButton);
+
+        // Initialize the application when the window loads
+        window.onload = initQuiz;
+
+    </script>
+</body>
+</html>
